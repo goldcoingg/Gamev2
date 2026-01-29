@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Поле чудес — табло</title>
+  <style>
+    :root{
+      --bg1:#0b1220;
+      --bg2:#101b33;
+      --card: rgba(255,255,255,.08);
+      --stroke: rgba(255,255,255,.14);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --r: 20px;
+      --gap: 14px;
+      --accent: #7c5cff;
+      --accent2:#22d3ee;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 20% 10%, rgba(124,92,255,.35), transparent 60%),
+        radial-gradient(800px 500px at 80% 20%, rgba(34,211,238,.25), transparent 60%),
+        radial-gradient(700px 500px at 60% 90%, rgba(99,102,241,.18), transparent 60%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+    }
+
+    /* Центр экрана */
+    .page{
+      min-height: 100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 22px;
+    }
+
+    .app{
+      width: min(980px, 100%);
+      display:grid;
+      gap: var(--gap);
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow:hidden;
+    }
+
+    .card-inner{ padding: 16px; }
+
+    .top{
+      display:flex;
+      gap: 12px;
+      align-items:flex-start;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+
+    .title{
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: .2px;
+      line-height:1.15;
+    }
+    .subtitle{
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height:1.35;
+    }
+
+    .controls{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+
+    .input{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    input[type="text"]{
+      width: min(320px, 72vw);
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.25);
+      color: var(--text);
+      outline:none;
+      font-weight: 800;
+      letter-spacing: .3px;
+    }
+    input[type="text"]::placeholder{ color: rgba(255,255,255,.45); }
+
+    button{
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.10);
+      color: var(--text);
+      font-weight: 900;
+      cursor:pointer;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
+      user-select:none;
+    }
+    button:hover{
+      background: rgba(255,255,255,.16);
+      border-color: rgba(255,255,255,.26);
+    }
+    button:active{ transform: translateY(1px) scale(.99); }
+    button:disabled{ opacity:.55; cursor:not-allowed; }
+
+    .primary{
+      border: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #06101a;
+    }
+    .primary:hover{ filter: brightness(1.05); }
+
+    .board{
+      display:grid;
+      gap: 14px;
+      padding: 16px;
+    }
+
+    .tiles{
+      display:flex;
+      justify-content:center;
+      gap: 10px;
+      flex-wrap:wrap;
+      padding-top: 6px;
+    }
+
+    .tile{
+      width: 66px;
+      height: 78px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.10);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 34px;
+      font-weight: 1000;
+      letter-spacing: 1px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.22);
+      position:relative;
+      transform: translateZ(0);
+      transition: transform .18s ease, background .18s ease, border-color .18s ease;
+    }
+
+    /* скрытая клетка = "плитка" */
+    .tile.hidden{
+      background: rgba(0,0,0,.30);
+      border-color: rgba(255,255,255,.10);
+      color: rgba(255,255,255,.0);
+    }
+    .tile.reveal{
+      animation: pop .18s ease-out;
+    }
+    @keyframes pop{
+      0%{ transform: scale(.94); }
+      100%{ transform: scale(1); }
+    }
+
+    .tile.space{
+      background: transparent;
+      border: 1px dashed rgba(255,255,255,.20);
+      box-shadow:none;
+    }
+
+    .btns{
+      display:flex;
+      justify-content:center;
+      gap: 10px;
+      flex-wrap:wrap;
+    }
+    .btns button{
+      width: 66px;
+      padding: 10px 0;
+      border-radius: 14px;
+      font-weight: 1000;
+    }
+
+    .btns button.opened{
+      background: rgba(255,255,255,.22);
+      border-color: rgba(255,255,255,.28);
+      color: rgba(255,255,255,.90);
+    }
+
+    .status{
+      text-align:center;
+      font-size: 13px;
+      color: var(--muted);
+      line-height:1.35;
+      padding-bottom: 6px;
+    }
+
+    .divider{
+      height:1px;
+      background: rgba(255,255,255,.10);
+      margin: 6px 0 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="app">
+
+      <div class="card">
+        <div class="card-inner">
+          <div class="top">
+            <div>
+              <div class="title">Поле чудес</div>
+              <div class="subtitle">
+                Введи слово → нажми «Применить» → открывай буквы кнопками под клетками.
+              </div>
+            </div>
+
+            <div class="controls">
+              <div class="input">
+                <input id="wordInput" type="text"/>
+                <button class="primary" id="applyBtn">Применить</button>
+                <button id="resetBtn">Сброс</button>
+                <button id="openAllBtn">Открыть всё</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="subtitle" style="margin-top:10px;">
+            Подсказка: пробелы в фразе — отдельные пустые клетки (они всегда “открыты”).
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="board">
+          <div class="tiles" id="tiles"></div>
+          <div class="btns" id="btns"></div>
+          <div class="status" id="status"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+(() => {
+  // Стартовое слово (можешь поменять)
+  let word = "ГИПЕРИНФЛЯЦИЯ";
+  let opened = [];
+
+  const tilesEl = document.getElementById("tiles");
+  const btnsEl = document.getElementById("btns");
+  const statusEl = document.getElementById("status");
+
+  const wordInput = document.getElementById("wordInput");
+  const applyBtn = document.getElementById("applyBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const openAllBtn = document.getElementById("openAllBtn");
+
+  function normalizeWord(raw){
+    let s = (raw || "").toString().trim().toUpperCase();
+    s = s.replace(/\s+/g, " ");
+    return s;
+  }
+
+  function setWord(newWord){
+    const w = normalizeWord(newWord);
+    if (!w) return;
+    word = w;
+    opened = Array.from(word).map(ch => ch === " "); // пробелы открыты сразу
+    render();
+  }
+
+  function render(){
+    tilesEl.innerHTML = "";
+    btnsEl.innerHTML = "";
+
+    const chars = Array.from(word);
+    const n = chars.length;
+
+    // Плитки
+    for (let i = 0; i < n; i++){
+      const ch = chars[i];
+      const tile = document.createElement("div");
+      tile.className = "tile";
+
+      if (ch === " "){
+        tile.classList.add("space");
+        tile.textContent = "";
+      } else {
+        if (!opened[i]) tile.classList.add("hidden");
+        tile.textContent = opened[i] ? ch : "█";
+      }
+      tilesEl.appendChild(tile);
+    }
+
+    // Кнопки
+    for (let i = 0; i < n; i++){
+      const ch = chars[i];
+      const btn = document.createElement("button");
+
+      if (ch === " "){
+        btn.disabled = true;
+        btn.textContent = " ";
+        btn.style.opacity = "0.35";
+      } else {
+        if (opened[i]) {
+          btn.classList.add("opened");
+          btn.disabled = true;
+          btn.textContent = "✓";
+        } else {
+          btn.textContent = String(i + 1);
+        }
+
+        btn.addEventListener("click", () => {
+          opened[i] = true;
+
+          // маленькая анимация на плитке
+          const tile = tilesEl.children[i];
+          tile.classList.remove("hidden");
+          tile.textContent = ch;
+          tile.classList.add("reveal");
+          setTimeout(() => tile.classList.remove("reveal"), 180);
+
+          render(); // перерисуем кнопки (чтобы стало ✓)
+        });
+      }
+
+      btnsEl.appendChild(btn);
+    }
+
+    const openedCount = opened.filter(Boolean).length;
+    const totalLetters = chars.filter(ch => ch !== " ").length;
+    statusEl.textContent = `Открыто: ${openedCount} / ${totalLetters} • Длина: ${totalLetters} букв`;
+  }
+
+  applyBtn.addEventListener("click", () => {
+    setWord(wordInput.value);
+    wordInput.value = "";
+  });
+
+  wordInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") applyBtn.click();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    opened = Array.from(word).map(ch => ch === " ");
+    render();
+  });
+
+  openAllBtn.addEventListener("click", () => {
+    opened = Array.from(word).map(() => true);
+    render();
+  });
+
+  // init
+  setWord(word);
+})();
+</script>
+</body>
+</html>
